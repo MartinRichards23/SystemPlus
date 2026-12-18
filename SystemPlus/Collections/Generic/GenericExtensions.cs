@@ -320,7 +320,7 @@ namespace SystemPlus.Collections.Generic
                 }
             }
 
-            if (batch.Any())
+            if (batch.Count > 0)
                 yield return batch;
         }
 

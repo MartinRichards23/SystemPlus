@@ -112,7 +112,7 @@ namespace SystemPlus.IO
             if (extension == null)
                 throw new ArgumentNullException(nameof(extension));
 
-            if (!extension.StartsWith(".", StringComparison.Ordinal))
+            if (!extension.StartsWith('.'))
                 extension = "." + extension;
 
             string tempName = name;

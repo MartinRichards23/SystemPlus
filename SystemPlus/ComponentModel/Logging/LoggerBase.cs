@@ -9,7 +9,7 @@ namespace SystemPlus.ComponentModel.Logging
     {
         public MessageLevel MinLevel { get; set; } = MessageLevel.Info;
 
-        public abstract void Write(MessageLevel level, string message, Exception error);
+        public abstract void Write(MessageLevel level, string message, Exception exception);
 
         public virtual void Flush()
         {

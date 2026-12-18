@@ -80,7 +80,7 @@ namespace SystemPlus.Collections.ObjectModel
 
                     break;
                 default:
-                    throw new ArgumentOutOfRangeException();
+                    throw new ArgumentOutOfRangeException(nameof(e), e.Action, "Unknown collection change action.");
             }
         }
     }

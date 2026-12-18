@@ -10,7 +10,7 @@ namespace SystemPlus.ComponentModel.Logging
     {
         #region Fields
 
-        readonly IList<ILogger> loggers = new List<ILogger>();
+        readonly List<ILogger> loggers = new List<ILogger>();
 
         public event Action<MessageLevel, string?, Exception?>? MessageLogged;
 

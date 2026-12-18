@@ -150,7 +150,7 @@ namespace SystemPlus.Text
         /// </summary>
         public static bool ContainsCharacters(string input)
         {
-            return CommonRegexes.Char.IsMatch(input);
+            return CommonRegexes.Letter.IsMatch(input);
         }
 
         /// <summary>

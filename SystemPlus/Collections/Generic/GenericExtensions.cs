@@ -73,6 +73,8 @@ namespace SystemPlus.Collections.Generic
             if (list == null)
                 throw new ArgumentNullException(nameof(list));
 
+            maxSize = Math.Max(maxSize, 0);
+
             while (list.Count > maxSize)
             {
                 list.RemoveAt(list.Count - 1);
@@ -194,12 +196,17 @@ namespace SystemPlus.Collections.Generic
             }
         }
 
-        public static T GetValue<T>(this IList<T> array, int index, T defaultVal)
+        /// <summary>
+        /// Gets the item at the given index, or <paramref name="defaultVal"/> if the index is out of range
+        /// </summary>
+        public static T GetValueOrDefault<T>(this IList<T> list, int index, T defaultVal)
         {
-            if (index < 0 || index >= array.Count)
+            ArgumentNullException.ThrowIfNull(list);
+
+            if (index < 0 || index >= list.Count)
                 return defaultVal;
 
-            return array[index];
+            return list[index];
         }
 
         /// <summary>
@@ -299,31 +306,6 @@ namespace SystemPlus.Collections.Generic
             }
         }
 
-        public static IEnumerable<IList<T>> EnumerateBatches<T>(this IEnumerable<T> list, int batchSize)
-        {
-            if (list == null)
-                throw new ArgumentNullException(nameof(list));
-
-            List<T> batch = new List<T>();
-
-            foreach (T item in list)
-            {
-                batch.Add(item);
-
-                if (batch.Count >= batchSize)
-                {
-                    IList<T> b = batch;
-
-                    batch = new List<T>();
-
-                    yield return b;
-                }
-            }
-
-            if (batch.Count > 0)
-                yield return batch;
-        }
-
         /// <summary>
         /// Get all the pairs of items in a list
         /// </summary>
@@ -352,63 +334,6 @@ namespace SystemPlus.Collections.Generic
         public static IList<T> ToIList<T>(this IEnumerable<T> source)
         {
             return source.ToList();
-        }
-
-        /// <summary>
-        /// Returns all distinct
-        /// is determined via a projection and the default eqaulity comparer for the projected type.
-        /// </summary>
-        /// <remarks>
-        /// This operator uses deferred execution and streams the results, although
-        /// a set of already-seen keys is retained. If a key is seen multiple times,
-        /// only the first element with that key is returned.
-        /// </remarks>
-        /// <typeparam name="TSource">Type of the source sequence</typeparam>
-        /// <typeparam name="TKey">Type of the projected element</typeparam>
-        /// <param name="source">Source sequence</param>
-        /// <param name="keySelector">Projection for determining "distinctness"</param>
-        /// <returns>A sequence consisting of distinct elements from the source sequence, comparing them by the specified key projection.</returns>
-        public static IEnumerable<TSource> DistinctBy<TSource, TKey>(this IEnumerable<TSource> source, Func<TSource, TKey> keySelector)
-        {
-            return source.DistinctBy(keySelector, null);
-        }
-
-        /// <summary>
-        /// Returns all distinct elements of the given source, where "distinctness"
-        /// is determined via a projection and the specified comparer for the projected type.
-        /// </summary>
-        /// <remarks>
-        /// This operator uses deferred execution and streams the results, although
-        /// a set of already-seen keys is retained. If a key is seen multiple times,
-        /// only the first element with that key is returned.
-        /// </remarks>
-        /// <typeparam name="TSource">Type of the source sequence</typeparam>
-        /// <typeparam name="TKey">Type of the projected element</typeparam>
-        /// <param name="source">Source sequence</param>
-        /// <param name="keySelector">Projection for determining "distinctness"</param>
-        /// <param name="comparer">The equality comparer to use to determine whether or not keys are equal.
-        /// If null, the default equality comparer for <c>TSource</c> is used.</param>
-        /// <returns>A sequence consisting of distinct elements from the source sequence, comparing them by the specified key projection.</returns>
-        public static IEnumerable<TSource> DistinctBy<TSource, TKey>(this IEnumerable<TSource> source, Func<TSource, TKey> keySelector, IEqualityComparer<TKey>? comparer)
-        {
-            if (source == null)
-                throw new ArgumentNullException(nameof(source));
-            if (keySelector == null)
-                throw new ArgumentNullException(nameof(keySelector));
-
-            return DistinctByImpl(source, keySelector, comparer);
-        }
-
-        static IEnumerable<TSource> DistinctByImpl<TSource, TKey>(IEnumerable<TSource> source, Func<TSource, TKey> keySelector, IEqualityComparer<TKey>? comparer)
-        {
-            HashSet<TKey> knownKeys = new HashSet<TKey>(comparer);
-            foreach (TSource element in source)
-            {
-                if (knownKeys.Add(keySelector(element)))
-                {
-                    yield return element;
-                }
-            }
         }
 
         #region IProducerConsumerCollection

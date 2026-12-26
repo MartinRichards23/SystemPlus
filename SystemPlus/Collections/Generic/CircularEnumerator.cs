@@ -33,16 +33,17 @@
             return item;
         }
 
+        /// <summary>
+        /// Steps back and returns that item, so calling Previous() after Next() returns the same item again
+        /// </summary>
         public T Previous()
         {
             ThrowIfEmpty();
 
-            T item = items[currentPosition];
-
             currentPosition--;
             CheckPos();
 
-            return item;
+            return items[currentPosition];
         }
 
         void ThrowIfEmpty()

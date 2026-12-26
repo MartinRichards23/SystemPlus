@@ -1,4 +1,5 @@
-﻿using System.Collections.ObjectModel;
+﻿using System.Collections;
+using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 
 namespace SystemPlus.Collections.ObjectModel
@@ -29,26 +30,34 @@ namespace SystemPlus.Collections.ObjectModel
             return items;
         }
 
-        public static void ProcessChangedEvent<T>(this ObservableCollection<T> target, NotifyCollectionChangedEventArgs e)
+        /// <summary>
+        /// Applies a change event raised by a source collection to <paramref name="target"/>, keeping it in sync.
+        /// </summary>
+        /// <param name="source">
+        /// The collection that raised the event. Reset events carry no items, so this is used to repopulate the target;
+        /// if null, a Reset simply clears the target.
+        /// </param>
+        public static void ProcessChangedEvent<T>(this ObservableCollection<T> target, NotifyCollectionChangedEventArgs e, IEnumerable<T>? source = null)
         {
+            ArgumentNullException.ThrowIfNull(target);
+            ArgumentNullException.ThrowIfNull(e);
+
             switch (e.Action)
             {
                 case NotifyCollectionChangedAction.Add:
-                    for (int i = 0; i < e.NewItems.Count; i++)
-                    {
-                        target.Insert(e.NewStartingIndex + i, (T)e.NewItems[i]);
-                    }
+                    InsertItems(target, e.NewItems, e.NewStartingIndex);
                     break;
 
                 case NotifyCollectionChangedAction.Move:
-                    if (e.OldItems.Count == 1)
+                    int moveCount = e.OldItems?.Count ?? 0;
+                    if (moveCount == 1)
                     {
                         target.Move(e.OldStartingIndex, e.NewStartingIndex);
                     }
                     else
                     {
-                        List<T> items = target.Skip(e.OldStartingIndex).Take(e.OldItems.Count).ToList();
-                        for (int i = 0; i < e.OldItems.Count; i++)
+                        List<T> items = target.Skip(e.OldStartingIndex).Take(moveCount).ToList();
+                        for (int i = 0; i < moveCount; i++)
                             target.RemoveAt(e.OldStartingIndex);
 
                         for (int i = 0; i < items.Count; i++)
@@ -57,30 +66,64 @@ namespace SystemPlus.Collections.ObjectModel
                     break;
 
                 case NotifyCollectionChangedAction.Remove:
-                    for (int i = 0; i < e.OldItems.Count; i++)
-                        target.RemoveAt(e.OldStartingIndex);
+                    RemoveItems(target, e.OldItems, e.OldStartingIndex);
                     break;
 
                 case NotifyCollectionChangedAction.Replace:
-                    // remove
-                    for (int i = 0; i < e.OldItems.Count; i++)
-                        target.RemoveAt(e.OldStartingIndex);
+                    int index = e.OldStartingIndex;
+                    if (index < 0 && e.OldItems is { Count: > 0 })
+                        index = target.IndexOf((T)e.OldItems[0]!);
 
-                    // add
-                    goto case NotifyCollectionChangedAction.Add;
+                    RemoveItems(target, e.OldItems, e.OldStartingIndex);
+                    InsertItems(target, e.NewItems, index);
+                    break;
 
                 case NotifyCollectionChangedAction.Reset:
+                    // snapshot first in case source and target share underlying data
+                    List<T>? current = source?.ToList();
+
                     target.Clear();
 
-                    if (e.NewItems != null)
+                    if (current != null)
                     {
-                        foreach (var t in e.NewItems)
-                            target.Add((T)t);
+                        foreach (T item in current)
+                            target.Add(item);
                     }
-
                     break;
+
                 default:
                     throw new ArgumentOutOfRangeException(nameof(e), e.Action, "Unknown collection change action.");
+            }
+        }
+
+        static void InsertItems<T>(ObservableCollection<T> target, IList? items, int index)
+        {
+            if (items == null)
+                return;
+
+            for (int i = 0; i < items.Count; i++)
+            {
+                T item = (T)items[i]!;
+
+                // index is -1 when the source didn't specify a position
+                if (index < 0)
+                    target.Add(item);
+                else
+                    target.Insert(index + i, item);
+            }
+        }
+
+        static void RemoveItems<T>(ObservableCollection<T> target, IList? items, int index)
+        {
+            if (items == null)
+                return;
+
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (index < 0)
+                    target.Remove((T)items[i]!);
+                else
+                    target.RemoveAt(index);
             }
         }
     }

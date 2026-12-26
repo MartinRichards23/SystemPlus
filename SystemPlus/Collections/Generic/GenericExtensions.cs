@@ -164,16 +164,24 @@ namespace SystemPlus.Collections.Generic
         }
 
         /// <summary>
-        /// Add range to the collection if not already exists
+        /// Adds items to the collection that it doesn't already contain
         /// </summary>
-        public static void TryAddRange<T>(this ICollection<T> list, IEnumerable source)
+        public static void TryAddRange<T>(this ICollection<T> list, IEnumerable<T> source)
         {
             if (list == null)
                 throw new ArgumentNullException(nameof(list));
             if (source == null)
                 return;
 
-            foreach (T item in source.OfType<T>())
+            if (list is ISet<T> set)
+            {
+                foreach (T item in source)
+                    set.Add(item);
+
+                return;
+            }
+
+            foreach (T item in source)
             {
                 if (!list.Contains(item))
                     list.Add(item);
@@ -307,7 +315,8 @@ namespace SystemPlus.Collections.Generic
         }
 
         /// <summary>
-        /// Get all the pairs of items in a list
+        /// Gets every pair of items in the list by position (each unordered pair of indices once).
+        /// Equal items are still paired; call Distinct() first to avoid that.
         /// </summary>
         public static IEnumerable<Tuple<T, T>> GetPairs<T>(this IList<T> list)
         {
@@ -318,15 +327,7 @@ namespace SystemPlus.Collections.Generic
             {
                 for (int y = x + 1; y < list.Count; y++)
                 {
-                    T e1 = list[x];
-                    T e2 = list[y];
-
-                    if (Equals(e1, e2))
-                        continue;
-
-                    Tuple<T, T> t = new Tuple<T, T>(e1, e2);
-
-                    yield return t;
+                    yield return new Tuple<T, T>(list[x], list[y]);
                 }
             }
         }

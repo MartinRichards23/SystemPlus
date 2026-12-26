@@ -25,124 +25,95 @@
         }
 
         /// <summary>
-        /// Sorts the list based on IComparable
+        /// Sorts the list based on IComparable. The sort is stable: equal items keep their relative order.
         /// </summary>
         public static void SortItems<T>(this IList<T> list) where T : IComparable<T>
         {
             ArgumentNullException.ThrowIfNull(list);
 
-            for (int i = list.Count - 1; i >= 0; i--)
-            {
-                for (int j = 1; j <= i; j++)
-                {
-                    T o1 = list[j - 1];
-                    T o2 = list[j];
-                    if (o1.CompareTo(o2) > 0)
-                    {
-                        list[j - 1] = o2;
-                        list[j] = o1;
-                    }
-                }
-            }
+            SortStable(list, Comparer<T>.Default);
         }
 
         /// <summary>
-        /// Sorts the list using a Comparer
+        /// Sorts the list using a Comparer. The sort is stable: equal items keep their relative order.
         /// </summary>
         public static void SortItems<T>(this IList<T> list, IComparer<T> comparer)
         {
             ArgumentNullException.ThrowIfNull(list);
             ArgumentNullException.ThrowIfNull(comparer);
 
-            for (int i = list.Count - 1; i >= 0; i--)
-            {
-                for (int j = 1; j <= i; j++)
-                {
-                    T o1 = list[j - 1];
-                    T o2 = list[j];
-                    if (comparer.Compare(o1, o2) > 0)
-                    {
-                        list[j - 1] = o2;
-                        list[j] = o1;
-                    }
-                }
-            }
+            SortStable(list, comparer);
         }
 
         /// <summary>
-        /// Sorts the list using a function
+        /// Sorts the list using a function. The sort is stable: equal items keep their relative order.
         /// </summary>
         public static void SortItems<T>(this IList<T> list, Func<T, T, int> compareFunc)
         {
             ArgumentNullException.ThrowIfNull(list);
             ArgumentNullException.ThrowIfNull(compareFunc);
 
-            for (int i = list.Count - 1; i >= 0; i--)
-            {
-                for (int j = 1; j <= i; j++)
-                {
-                    T o1 = list[j - 1];
-                    T o2 = list[j];
-                    if (compareFunc(o1, o2) > 0)
-                    {
-                        list[j - 1] = o2;
-                        list[j] = o1;
-                    }
-                }
-            }
+            SortStable(list, Comparer<T>.Create(new Comparison<T>(compareFunc)));
         }
 
+        static void SortStable<T>(IList<T> list, IComparer<T> comparer)
+        {
+            // OrderBy is a stable sort, unlike List<T>.Sort / Array.Sort
+            T[] sorted = list.OrderBy(item => item, comparer).ToArray();
+
+            for (int i = 0; i < sorted.Length; i++)
+                list[i] = sorted[i];
+        }
+
+        /// <summary>
+        /// Inserts an item into an already sorted list, after any equal items
+        /// </summary>
         public static void InsertSorted<T>(this IList<T> list, T item) where T : IComparable<T>
         {
             ArgumentNullException.ThrowIfNull(list);
 
-            for (int i = 0; i < list.Count; i++)
-            {
-                T o1 = list[i];
-                if (o1.CompareTo(item) > 0)
-                {
-                    list.Insert(i, item);
-                    return;
-                }
-            }
-
-            list.Add(item);
+            InsertSortedCore(list, item, Comparer<T>.Default);
         }
 
+        /// <summary>
+        /// Inserts an item into an already sorted list, after any equal items
+        /// </summary>
         public static void InsertSorted<T>(this IList<T> list, T item, IComparer<T> comparer)
         {
             ArgumentNullException.ThrowIfNull(list);
             ArgumentNullException.ThrowIfNull(comparer);
 
-            for (int i = 0; i < list.Count; i++)
-            {
-                T o1 = list[i];
-                if (comparer.Compare(o1, item) > 0)
-                {
-                    list.Insert(i, item);
-                    return;
-                }
-            }
-
-            list.Add(item);
+            InsertSortedCore(list, item, comparer);
         }
 
+        /// <summary>
+        /// Inserts an item into an already sorted list, after any equal items
+        /// </summary>
         public static void InsertSorted<T>(this IList<T> list, T item, Func<T, T, int> compareFunc)
         {
             ArgumentNullException.ThrowIfNull(list);
             ArgumentNullException.ThrowIfNull(compareFunc);
 
-            for (int i = 0; i < list.Count; i++)
+            InsertSortedCore(list, item, Comparer<T>.Create(new Comparison<T>(compareFunc)));
+        }
+
+        static void InsertSortedCore<T>(IList<T> list, T item, IComparer<T> comparer)
+        {
+            // binary search for the first element greater than item
+            int lo = 0;
+            int hi = list.Count;
+
+            while (lo < hi)
             {
-                T o1 = list[i];
-                if (compareFunc(o1, item) > 0)
-                {
-                    list.Insert(i, item);
-                    return;
-                }
+                int mid = lo + ((hi - lo) / 2);
+
+                if (comparer.Compare(list[mid], item) > 0)
+                    hi = mid;
+                else
+                    lo = mid + 1;
             }
 
-            list.Add(item);
+            list.Insert(lo, item);
         }
     }
 }

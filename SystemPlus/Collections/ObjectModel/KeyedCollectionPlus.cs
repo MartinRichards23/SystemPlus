@@ -21,7 +21,7 @@ namespace SystemPlus.Collections.ObjectModel
             list.Sort(comparer);
         }
 
-        public virtual void Sort(Comparer<TItem> comparer)
+        public virtual void Sort(IComparer<TItem> comparer)
         {
             List<TItem> list = (List<TItem>)Items;
             list.Sort(comparer);
@@ -49,21 +49,22 @@ namespace SystemPlus.Collections.ObjectModel
             }
         }
 
+        [Obsolete("Use TryGet(key) instead.")]
         [return: MaybeNull]
         public TItem ItemOrDefault(TKey key)
         {
-            if (Contains(key))
-                return this[key];
-
-            return default;
+            return TryGet(key);
         }
 
         /// <summary>
-        /// Removes a values and returns it
+        /// Removes a value and returns it
         /// </summary>
+        /// <exception cref="KeyNotFoundException">No item has the given key.</exception>
         public TItem TakeValue(TKey key)
         {
-            TItem value = this[key];
+            if (!TryGetValue(key, out TItem? value))
+                throw new KeyNotFoundException($"The key '{key}' was not found.");
+
             Remove(key);
             return value;
         }
@@ -91,7 +92,7 @@ namespace SystemPlus.Collections.ObjectModel
         }
 
         /// <summary>
-        /// Adds an item, if item with same key exists already it is removed first
+        /// Adds an item, or if an item with the same key exists already, replaces it in place
         /// </summary>
         public void AddOrReplace(TItem item)
         {
@@ -100,34 +101,41 @@ namespace SystemPlus.Collections.ObjectModel
             if (itemKey == null)
                 throw new ArgumentException("Item key cannot be null.", nameof(item));
 
-            if (Contains(itemKey))
-                Remove(itemKey);
+            int index = IndexOfKey(itemKey);
 
-            Add(item);
+            if (index >= 0)
+                this[index] = item;
+            else
+                Add(item);
         }
 
-        public TItem? TryGet(TKey key)
+        int IndexOfKey(TKey key)
         {
-            if (Contains(key))
-                return this[key];
-
-            return default;
-        }
-
-        public bool TryGet(TKey key, [MaybeNullWhen(false)] out TItem value)
-        {
-            if (Contains(key))
+            for (int i = 0; i < Items.Count; i++)
             {
-                value = this[key];
-                return true;
+                if (Comparer.Equals(GetKeyForItem(Items[i]), key))
+                    return i;
             }
 
-            value = default;
-            return false;
+            return -1;
         }
 
         /// <summary>
-        /// Attempts to take the first item
+        /// Gets the item with the given key, or default if not found
+        /// </summary>
+        public TItem? TryGet(TKey key)
+        {
+            return TryGetValue(key, out TItem? value) ? value : default;
+        }
+
+        [Obsolete("Use TryGetValue instead.")]
+        public bool TryGet(TKey key, [MaybeNullWhen(false)] out TItem value)
+        {
+            return TryGetValue(key, out value);
+        }
+
+        /// <summary>
+        /// Attempts to take the first item. This is O(n) as the remaining items are shifted down.
         /// </summary>
         public bool TryTake([MaybeNullWhen(false)] out TItem item)
         {

@@ -123,6 +123,13 @@ namespace SystemPlus.Windows.Collections
             OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
         }
 
+        public override void Sort(IComparer<TItem> comparer)
+        {
+            base.Sort(comparer);
+
+            OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+        }
+
         #endregion
 
         #region Protected methods
